@@ -44,6 +44,14 @@ uvicorn backend.main:app --reload
 
 La interfaz estática lee `public/data/air_quality_sample.csv` para funcionar también en hosting estático. La API se puede explorar en `http://127.0.0.1:8000/docs`.
 
+## Publicar en GitHub Pages
+
+1. Ejecuta `npm run deploy:pages` para generar y copiar el sitio a `docs/`.
+2. Sube el cambio a la rama `main`.
+3. En **Settings → Pages**, selecciona **Deploy from a branch**, rama `main` y carpeta `/docs`.
+
+La carpeta `docs/` contiene el diseño de Stitch junto con la compilación estática. El sitio no necesita que el backend esté encendido.
+
 ## API
 
 | Endpoint | Uso |
