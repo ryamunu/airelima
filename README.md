@@ -2,6 +2,8 @@
 
 Dashboard para explorar mediciones históricas de calidad del aire en Lima Metropolitana. Construido como proyecto de portafolio con TypeScript, Leaflet, SQLite y FastAPI.
 
+**Demo:** [ryamunu.github.io/airelima](https://ryamunu.github.io/airelima/)
+
 > **La muestra no está en tiempo real.** El archivo público incluido cubre del 3 de marzo al 31 de mayo de 2024. El portal puede mostrar una fecha de actualización de catálogo posterior a las observaciones del CSV; por eso AireLima comunica el rango observado real y no presenta los datos como actuales.
 
 ## Qué incluye
