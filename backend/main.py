@@ -152,9 +152,11 @@ def trend(
 def observations(
     connection: Connection,
     station: str = "all",
+    start: date | None = None,
+    end: date | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[dict[str, object]]:
-    where, values = _filters(station, None, None)
+    where, values = _filters(station, start, end)
     rows = connection.execute(
         f"""SELECT station_id, station, district, date, time, pm25_ug_m3, pm10_ug_m3, no2_ug_m3
             FROM readings WHERE {where}

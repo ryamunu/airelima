@@ -63,7 +63,9 @@ La carpeta `docs/` contiene el diseño de Stitch junto con la compilación está
 | `GET /api/stations` | Estaciones y coordenadas |
 | `GET /api/summary?station=all` | Promedios y datos faltantes |
 | `GET /api/trend?metric=pm25` | Promedio diario; acepta `pm25`, `pm10` o `no2` |
-| `GET /api/observations?limit=20` | Últimas filas de la muestra |
+| `GET /api/observations?limit=20` | Últimas filas de la muestra. Acepta `station`, `start` y `end` |
+
+Las fechas usan el formato `AAAA-MM-DD` y los límites son inclusivos. Por ejemplo, `GET /api/observations?start=2024-05-30&end=2024-05-31`.
 
 ## Comprobaciones
 
