@@ -1,6 +1,7 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './style.css'
+import { splitDailyTrend } from './trend'
 
 type Reading = {
   station_id: string
@@ -85,9 +86,25 @@ function render() {
   const trend = [...daily.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, values]) => ({ date, value: average(values)! }))
   const chartW = 760, chartH = 236, pad = { top: 15, right: 10, bottom: 30, left: 36 }
   const max = Math.max(...trend.map(point => point.value), 1) * 1.12
-  const points = trend.map((point, i) => `${pad.left + i * ((chartW - pad.left - pad.right) / Math.max(trend.length - 1, 1))},${pad.top + (chartH - pad.top - pad.bottom) * (1 - point.value / max)}`)
-  const line = points.join(' ')
-  const fill = `${pad.left},${chartH - pad.bottom} ${line} ${chartW - pad.right},${chartH - pad.bottom}`
+  const segments = splitDailyTrend(trend)
+  const chartX = (position: number) => pad.left + position * (chartW - pad.left - pad.right)
+  const chartY = (value: number) => pad.top + (chartH - pad.top - pad.bottom) * (1 - value / max)
+  const baseline = chartH - pad.bottom
+  const chartSeries = segments.map(segment => {
+    const coordinates = segment.map(point => `${chartX(point.position)},${chartY(point.value)}`)
+    if (segment.length === 1) {
+      return `<circle cx="${chartX(segment[0].position)}" cy="${chartY(segment[0].value)}" r="3" fill="${metric.color}"/>`
+    }
+    const firstX = chartX(segment[0].position)
+    const lastX = chartX(segment[segment.length - 1].position)
+    const line = coordinates.join(' ')
+    return `<polygon points="${firstX},${baseline} ${line} ${lastX},${baseline}" fill="url(#chart-fill)"/><polyline points="${line}" fill="none" stroke="${metric.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`
+  }).join('')
+  const labelPoints = trend.length ? [...new Set([0, Math.floor((trend.length - 1) / 2), trend.length - 1])].map(index => {
+    const point = trend[index]
+    const position = segments.flat().find(item => item.date === point.date)!.position
+    return `<text x="${chartX(position)}" y="${chartH - 6}" class="axis-text" text-anchor="middle">${dateLabel(point.date)}</text>`
+  }).join('') : ''
   const stationsSorted = stations.slice().sort((a, b) => (b.pm25 ?? -1) - (a.pm25 ?? -1))
   const latest = readings.reduce((value, row) => row.date > value ? row.date : value, readings[0]?.date ?? '')
   const first = readings.reduce((value, row) => row.date < value ? row.date : value, readings[0]?.date ?? '')
@@ -118,7 +135,7 @@ function render() {
         <section class="metric-grid">${stats.map(({ key, value, valid, missing }) => { const item = metrics[key]; return `<article class="metric-card ${key === activeMetric ? 'metric-active' : ''}" data-metric="${key}" tabindex="0" role="button" aria-label="Ver tendencia de ${item.short}"><div class="metric-top"><span class="metric-symbol ${key}">${key === 'pm25_ug_m3' ? '2.5' : key === 'pm10_ug_m3' ? '10' : 'N'}</span><span class="metric-status"><i></i> Promedio observado</span></div><div class="metric-label">${item.short} <span>${item.label}</span></div><div class="metric-value">${number(value)}<small>µg/m³</small></div><div class="metric-foot"><span>${valid.toLocaleString('es-PE')} valores</span><span>${missing.toLocaleString('es-PE')} sin dato</span></div><div class="metric-spark" style="--spark:${item.color}"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></article>` }).join('')}</section>
 
         <section class="content-grid">
-          <article class="panel chart-panel"><div class="panel-heading"><div><span class="eyebrow">EVOLUCIÓN DIARIA</span><h2>${metric.short} en el tiempo</h2></div><select id="metric-filter" aria-label="Métrica de la gráfica">${Object.entries(metrics).map(([key, item]) => `<option value="${key}" ${activeMetric === key ? 'selected' : ''}>${item.short}</option>`).join('')}</select></div><div class="chart-subtitle">Promedio de mediciones válidas por día <span>· ${trend.length} días con datos</span></div><div class="chart-wrap"><svg class="trend-chart" viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="Tendencia diaria de ${metric.short}"><defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="${metric.color}" stop-opacity=".27"/><stop offset="100%" stop-color="${metric.color}" stop-opacity="0"/></linearGradient></defs>${[0, .25, .5, .75, 1].map(t => { const y = pad.top + (chartH - pad.top - pad.bottom) * t; return `<line x1="${pad.left}" x2="${chartW - pad.right}" y1="${y}" y2="${y}" class="grid-line"/><text x="${pad.left - 8}" y="${y + 4}" class="axis-text" text-anchor="end">${number(max * (1 - t), 0)}</text>` }).join('')}<polygon points="${fill}" fill="url(#chart-fill)"/><polyline points="${line}" fill="none" stroke="${metric.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${trend.filter((_, i) => i === 0 || i === trend.length - 1 || i === Math.floor(trend.length / 2)).map(point => { const i = trend.indexOf(point); const x = pad.left + i * ((chartW - pad.left - pad.right) / Math.max(trend.length - 1, 1)); return `<text x="${x}" y="${chartH - 6}" class="axis-text" text-anchor="middle">${dateLabel(point.date)}</text>` }).join('')}</svg></div><div class="chart-legend"><span><i style="background:${metric.color}"></i>Promedio diario</span><span>Fuente: SENAMHI</span></div></article>
+          <article class="panel chart-panel"><div class="panel-heading"><div><span class="eyebrow">EVOLUCIÓN DIARIA</span><h2>${metric.short} en el tiempo</h2></div><select id="metric-filter" aria-label="Métrica de la gráfica">${Object.entries(metrics).map(([key, item]) => `<option value="${key}" ${activeMetric === key ? 'selected' : ''}>${item.short}</option>`).join('')}</select></div><div class="chart-subtitle">Promedio de mediciones válidas por día <span>· ${trend.length} días con datos</span></div><div class="chart-wrap"><svg class="trend-chart" viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="Tendencia diaria de ${metric.short}"><defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="${metric.color}" stop-opacity=".27"/><stop offset="100%" stop-color="${metric.color}" stop-opacity="0"/></linearGradient></defs>${[0, .25, .5, .75, 1].map(t => { const y = pad.top + (chartH - pad.top - pad.bottom) * t; return `<line x1="${pad.left}" x2="${chartW - pad.right}" y1="${y}" y2="${y}" class="grid-line"/><text x="${pad.left - 8}" y="${y + 4}" class="axis-text" text-anchor="end">${number(max * (1 - t), 0)}</text>` }).join('')}${chartSeries}${labelPoints}</svg></div><div class="chart-legend"><span><i style="background:${metric.color}"></i>Promedio diario</span><span>Fuente: SENAMHI</span></div></article>
           <article class="panel map-panel"><div class="panel-heading"><div><span class="eyebrow">RED DE MONITOREO</span><h2>Estaciones en Lima</h2></div><span class="map-count">${stations.length} <small>estaciones</small></span></div><div id="map" class="map-frame" aria-label="Mapa de estaciones de monitoreo en Lima"></div><div class="map-legend"><span><i></i> Estación de monitoreo</span><span>OpenStreetMap</span></div></article>
         </section>
 
