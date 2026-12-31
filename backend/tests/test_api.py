@@ -49,3 +49,22 @@ def test_invalid_metric_and_date_range_are_rejected(client):
     assert client.get(
         "/api/summary", params={"start": "2024-05-31", "end": "2024-03-03"}
     ).status_code == 422
+
+
+def test_observations_filter_by_inclusive_date_range_and_station(client):
+    station = client.get("/api/stations").json()[0]["station_id"]
+    response = client.get(
+        "/api/observations",
+        params={"station": station, "start": "2024-05-30", "end": "2024-05-31", "limit": 100},
+    )
+    assert response.status_code == 200
+    rows = response.json()
+    assert rows
+    assert all(row["station_id"] == station for row in rows)
+    assert all("2024-05-30" <= row["date"] <= "2024-05-31" for row in rows)
+    assert any(row["date"] == "2024-05-31" for row in rows)
+
+
+def test_observations_rejects_reversed_date_range(client):
+    response = client.get("/api/observations", params={"start": "2024-05-31", "end": "2024-03-03"})
+    assert response.status_code == 422
