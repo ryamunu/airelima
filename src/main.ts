@@ -20,7 +20,7 @@ type Station = { id: string; name: string; district: string; lat: number; lon: n
 
 const metrics: Record<MetricKey, { label: string; short: string; color: string }> = {
   pm25_ug_m3: { label: 'Partículas finas', short: 'PM2.5', color: '#4fdbc8' },
-  pm10_ug_m3: { label: 'Partículas gruesas', short: 'PM10', color: '#5de6ff' },
+  pm10_ug_m3: { label: 'Partículas inhalables', short: 'PM10', color: '#5de6ff' },
   no2_ug_m3: { label: 'Dióxido de nitrógeno', short: 'NO₂', color: '#ad9cff' },
 }
 
@@ -130,16 +130,22 @@ function render() {
     </div>`
 
   const select = document.querySelector<HTMLSelectElement>('#station-filter')!
-  select.addEventListener('change', () => { activeStation = select.value; render() })
-  document.querySelector<HTMLButtonElement>('#reset-filter')!.addEventListener('click', () => { activeStation = 'all'; render() })
-  document.querySelector<HTMLSelectElement>('#metric-filter')!.addEventListener('change', event => { activeMetric = (event.target as HTMLSelectElement).value as MetricKey; render() })
+  const focusControl = (selector: string) => document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
+  select.addEventListener('change', () => { activeStation = select.value; render(); focusControl('#station-filter') })
+  document.querySelector<HTMLButtonElement>('#reset-filter')!.addEventListener('click', () => { activeStation = 'all'; render(); focusControl('#station-filter') })
+  document.querySelector<HTMLSelectElement>('#metric-filter')!.addEventListener('change', event => { activeMetric = (event.target as HTMLSelectElement).value as MetricKey; render(); focusControl('#metric-filter') })
   document.querySelectorAll<HTMLElement>('.metric-card').forEach(card => {
-    const activate = () => { activeMetric = card.dataset.metric as MetricKey; render() }
+    const activate = () => { activeMetric = card.dataset.metric as MetricKey; render(); focusControl(`.metric-card[data-metric="${activeMetric}"]`) }
     card.addEventListener('click', activate)
     card.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate() } })
   })
   document.querySelectorAll<HTMLTableRowElement>('tr[data-station]').forEach(row => {
-    const choose = () => { activeStation = row.dataset.station!; render() }
+    const choose = () => {
+      activeStation = row.dataset.station!
+      render()
+      focusControl('#station-filter')
+      document.querySelector('#station-filter')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
     row.addEventListener('click', choose)
     row.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose() } })
   })
