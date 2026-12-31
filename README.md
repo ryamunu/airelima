@@ -71,8 +71,11 @@ Las fechas usan el formato `AAAA-MM-DD` y los límites son inclusivos. Por ejemp
 
 ```bash
 npm run build
+npm run test:trend
 python -m pytest
 ```
+
+La gráfica conserva la distancia temporal entre días y corta la línea cuando faltan mediciones. La prueba de tendencias usa Node 22 con soporte de eliminación de tipos.
 
 ## Estructura
 

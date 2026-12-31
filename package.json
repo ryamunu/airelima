@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "test:trend": "node --experimental-strip-types --test tests/trend.test.mjs",
     "deploy:pages": "npm run build && node scripts/sync-pages.mjs",
     "preview": "vite preview"
   },
